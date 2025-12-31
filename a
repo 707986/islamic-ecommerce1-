@@ -1,0 +1,767 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>2.7.0</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.islamicecommerce</groupId>
+    <artifactId>islamic-ecommerce</artifactId>
+    <version>1.0.0</version>
+    <name>Islamic E-commerce</name>
+    <description>E-commerce platform for Islamic products</description>
+
+    <properties>
+        <java.version>11</java.version>
+        <modelmapper.version>3.1.0</modelmapper.version>
+    </properties>
+
+    <dependencies>
+        <!-- Spring Boot Starters -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!-- Database (H2 for easy deployment) -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- Utilities -->
+        <dependency>
+            <groupId>org.modelmapper</groupId>
+            <artifactId>modelmapper</artifactId>
+            <version>${modelmapper.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <!-- Documentation -->
+        <dependency>
+            <groupId>io.springfox</groupId>
+            <artifactId>springfox-boot-starter</artifactId>
+            <version>3.0.0</version>
+        </dependency>
+
+        <!-- Testing -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                        </exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+
+package com.islamicecommerce;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Bean;
+import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+@SpringBootApplication
+public class IslamicEcommerceApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(IslamicEcommerceApplication.class, args);
+    }
+    
+    @Bean
+    public WebMvcConfigurer corsConfigurer() {
+        return new WebMvcConfigurer() {
+            @Override
+            public void addCorsMappings(CorsRegistry registry) {
+                registry.addMapping("/**").allowedOrigins("*");
+            }
+        };
+    }
+} 
+
+package com.islamicecommerce.model;
+
+public enum ProductCategory {
+    ISLAMIC_BOOKS("Islamic Books"),
+    HIJAB("Hijab"),
+    ABAYA("Abaya"),
+    ISLAMIC_CAPS("Islamic Caps"),
+    ISLAMIC_GIFTS("Islamic Gifts"),
+    HALAL_PERFUMES("Halal Perfumes"),
+    MEN_DRESS("Men's Dress"),
+    WOMEN_DRESS("Women's Dress"),
+    HOME_DECOR("Home Decor"),
+    KIDS_BOOKS("Kids Books"),
+    PRAYER_MATS("Prayer Mats"),
+    TASBIH("Tasbih"),
+    QURAN_STANDS("Quran Stands");
+
+    private final String displayName;
+
+    ProductCategory(String displayName) {
+        this.displayName = displayName;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+}
+
+package com.islamicecommerce.model;
+
+import lombok.Data;
+import javax.persistence.*;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@Data
+@Entity
+@Table(name = "products")
+@Inheritance(strategy = InheritanceType.JOINED)
+public class Product {
+    
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    
+    @Column(nullable = false)
+    private String name;
+    
+    @Column(nullable = false, length = 1000)
+    private String description;
+    
+    @Column(nullable = false)
+    private BigDecimal price;
+    
+    @Column(nullable = false)
+    private Integer stockQuantity;
+    
+    @Column(nullable = false, unique = true)
+    private String sku;
+    
+    private String imageUrl;
+    
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private ProductCategory category;
+    
+    @Column(nullable = false)
+    private boolean active = true;
+    
+    @Column(nullable = false)
+    private LocalDateTime createdAt;
+    
+    @Column(nullable = false)
+    private LocalDateTime updatedAt;
+    
+    @PrePersist
+    protected void onCreate() {
+        createdAt = LocalDateTime.now();
+        updatedAt = LocalDateTime.now();
+    }
+    
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
+}
+
+package com.islamicecommerce.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class ApiResponse<T> {
+    private boolean success;
+    private String message;
+    private T data;
+    
+    public static <T> ApiResponse<T> success(T data) {
+        return new ApiResponse<>(true, "Operation successful", data);
+    }
+    
+    public static <T> ApiResponse<T> success(String message, T data) {
+        return new ApiResponse<>(true, message, data);
+    }
+    
+    public static <T> ApiResponse<T> error(String message) {
+        return new ApiResponse<>(false, message, null);
+    }
+    
+    public static <T> ApiResponse<T> error(String message, T data) {
+        return new ApiResponse<>(false, message, data);
+    }
+}
+
+package com.islamicecommerce.dto;
+
+import com.islamicecommerce.model.ProductCategory;
+import lombok.Data;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@Data
+public class ProductDTO {
+    private Long id;
+    private String name;
+    private String description;
+    private BigDecimal price;
+    private Integer stockQuantity;
+    private String sku;
+    private String imageUrl;
+    private ProductCategory category;
+    private boolean active;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+}
+
+package com.islamicecommerce.dto;
+
+import com.islamicecommerce.model.ProductCategory;
+import lombok.Data;
+
+import javax.validation.constraints.*;
+import java.math.BigDecimal;
+
+@Data
+public class ProductRequestDTO {
+    
+    @NotBlank(message = "Product name is required")
+    @Size(min = 3, max = 100, message = "Name must be between 3 and 100 characters")
+    private String name;
+    
+    @NotBlank(message = "Description is required")
+    @Size(min = 10, max = 1000, message = "Description must be between 10 and 1000 characters")
+    private String description;
+    
+    @NotNull(message = "Price is required")
+    @DecimalMin(value = "0.01", message = "Price must be greater than 0")
+    private BigDecimal price;
+    
+    @NotNull(message = "Stock quantity is required")
+    @Min(value = 0, message = "Stock quantity cannot be negative")
+    private Integer stockQuantity;
+    
+    @NotBlank(message = "SKU is required")
+    private String sku;
+    
+    private String imageUrl;
+    
+    @NotNull(message = "Category is required")
+    private ProductCategory category;
+}
+
+package com.islamicecommerce.repository;
+
+import com.islamicecommerce.model.Product;
+import com.islamicecommerce.model.ProductCategory;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+
+@Repository
+public interface ProductRepository extends JpaRepository<Product, Long> {
+    
+    List<Product> findByCategory(ProductCategory category);
+    
+    List<Product> findByCategoryAndActiveTrue(ProductCategory category);
+    
+    @Query("SELECT p FROM Product p WHERE p.active = true")
+    List<Product> findAllActive();
+    
+    @Query("SELECT p FROM Product p WHERE p.name LIKE %:keyword% OR p.description LIKE %:keyword% AND p.active = true")
+    List<Product> searchProducts(@Param("keyword") String keyword);
+    
+    List<Product> findByActiveTrue();
+}
+
+package com.islamicecommerce.service;
+
+import com.islamicecommerce.dto.ProductDTO;
+import com.islamicecommerce.dto.ProductRequestDTO;
+import com.islamicecommerce.model.ProductCategory;
+
+import java.util.List;
+
+public interface ProductService {
+    ProductDTO createProduct(ProductRequestDTO productRequest);
+    ProductDTO updateProduct(Long id, ProductRequestDTO productRequest);
+    ProductDTO getProductById(Long id);
+    List<ProductDTO> getAllProducts();
+    List<ProductDTO> getProductsByCategory(ProductCategory category);
+    List<ProductDTO> searchProducts(String keyword);
+    void deleteProduct(Long id);
+    void toggleProductStatus(Long id);
+    List<ProductDTO> getFeaturedProducts();
+    List<ProductCategory> getAllCategories();
+}
+
+package com.islamicecommerce.service.impl;
+
+import com.islamicecommerce.dto.ProductDTO;
+import com.islamicecommerce.dto.ProductRequestDTO;
+import com.islamicecommerce.exception.ResourceNotFoundException;
+import com.islamicecommerce.model.Product;
+import com.islamicecommerce.model.ProductCategory;
+import com.islamicecommerce.repository.ProductRepository;
+import com.islamicecommerce.service.ProductService;
+import lombok.RequiredArgsConstructor;
+import org.modelmapper.ModelMapper;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class ProductServiceImpl implements ProductService {
+    
+    private final ProductRepository productRepository;
+    private final ModelMapper modelMapper;
+    
+    @Override
+    public ProductDTO createProduct(ProductRequestDTO productRequest) {
+        Product product = modelMapper.map(productRequest, Product.class);
+        product.setActive(true);
+        
+        Product savedProduct = productRepository.save(product);
+        return convertToDTO(savedProduct);
+    }
+    
+    @Override
+    public ProductDTO updateProduct(Long id, ProductRequestDTO productRequest) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
+        
+        modelMapper.map(productRequest, product);
+        
+        Product updatedProduct = productRepository.save(product);
+        return convertToDTO(updatedProduct);
+    }
+    
+    @Override
+    public ProductDTO getProductById(Long id) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
+        return convertToDTO(product);
+    }
+    
+    @Override
+    public List<ProductDTO> getAllProducts() {
+        return productRepository.findByActiveTrue()
+                .stream()
+                .map(this::convertToDTO)
+                .collect(Collectors.toList());
+    }
+    
+    @Override
+    public List<ProductDTO> getProductsByCategory(ProductCategory category) {
+        return productRepository.findByCategoryAndActiveTrue(category)
+                .stream()
+                .map(this::convertToDTO)
+                .collect(Collectors.toList());
+    }
+    
+    @Override
+    public List<ProductDTO> searchProducts(String keyword) {
+        return productRepository.searchProducts(keyword)
+                .stream()
+                .map(this::convertToDTO)
+                .collect(Collectors.toList());
+    }
+    
+    @Override
+    public void deleteProduct(Long id) {
+        if (!productRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Product not found with id: " + id);
+        }
+        productRepository.deleteById(id);
+    }
+    
+    @Override
+    public void toggleProductStatus(Long id) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
+        product.setActive(!product.isActive());
+        productRepository.save(product);
+    }
+    
+    @Override
+    public List<ProductDTO> getFeaturedProducts() {
+        return productRepository.findByActiveTrue()
+                .stream()
+                .limit(8)
+                .map(this::convertToDTO)
+                .collect(Collectors.toList());
+    }
+    
+    @Override
+    public List<ProductCategory> getAllCategories() {
+        return Arrays.asList(ProductCategory.values());
+    }
+    
+    private ProductDTO convertToDTO(Product product) {
+        return modelMapper.map(product, ProductDTO.class);
+    }
+}
+
+package com.islamicecommerce.controller;
+
+import com.islamicecommerce.dto.ApiResponse;
+import com.islamicecommerce.dto.ProductDTO;
+import com.islamicecommerce.dto.ProductRequestDTO;
+import com.islamicecommerce.model.ProductCategory;
+import com.islamicecommerce.service.ProductService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+
+import javax.validation.Valid;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/products")
+@RequiredArgsConstructor
+@Validated
+@CrossOrigin(origins = "*")
+public class ProductController {
+    
+    private final ProductService productService;
+    
+    @PostMapping
+    public ResponseEntity<ApiResponse<ProductDTO>> createProduct(
+            @Valid @RequestBody ProductRequestDTO productRequest) {
+        ProductDTO createdProduct = productService.createProduct(productRequest);
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Product created successfully", createdProduct));
+    }
+    
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<ProductDTO>> updateProduct(
+            @PathVariable Long id,
+            @Valid @RequestBody ProductRequestDTO productRequest) {
+        ProductDTO updatedProduct = productService.updateProduct(id, productRequest);
+        return ResponseEntity.ok(ApiResponse.success("Product updated successfully", updatedProduct));
+    }
+    
+    @GetMapping("/{id}")
+    public ResponseEntity<ApiResponse<ProductDTO>> getProductById(@PathVariable Long id) {
+        ProductDTO product = productService.getProductById(id);
+        return ResponseEntity.ok(ApiResponse.success(product));
+    }
+    
+    @GetMapping
+    public ResponseEntity<ApiResponse<List<ProductDTO>>> getAllProducts() {
+        List<ProductDTO> products = productService.getAllProducts();
+        return ResponseEntity.ok(ApiResponse.success(products));
+    }
+    
+    @GetMapping("/category/{category}")
+    public ResponseEntity<ApiResponse<List<ProductDTO>>> getProductsByCategory(
+            @PathVariable ProductCategory category) {
+        List<ProductDTO> products = productService.getProductsByCategory(category);
+        return ResponseEntity.ok(ApiResponse.success(products));
+    }
+    
+    @GetMapping("/search")
+    public ResponseEntity<ApiResponse<List<ProductDTO>>> searchProducts(
+            @RequestParam String keyword) {
+        List<ProductDTO> products = productService.searchProducts(keyword);
+        return ResponseEntity.ok(ApiResponse.success(products));
+    }
+    
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<Void>> deleteProduct(@PathVariable Long id) {
+        productService.deleteProduct(id);
+        return ResponseEntity.ok(ApiResponse.success("Product deleted successfully", null));
+    }
+    
+    @PatchMapping("/{id}/toggle-status")
+    public ResponseEntity<ApiResponse<Void>> toggleProductStatus(@PathVariable Long id) {
+        productService.toggleProductStatus(id);
+        return ResponseEntity.ok(ApiResponse.success("Product status updated", null));
+    }
+    
+    @GetMapping("/featured")
+    public ResponseEntity<ApiResponse<List<ProductDTO>>> getFeaturedProducts() {
+        List<ProductDTO> products = productService.getFeaturedProducts();
+        return ResponseEntity.ok(ApiResponse.success(products));
+    }
+    
+    @GetMapping("/categories")
+    public ResponseEntity<ApiResponse<List<ProductCategory>>> getAllCategories() {
+        List<ProductCategory> categories = productService.getAllCategories();
+        return ResponseEntity.ok(ApiResponse.success(categories));
+    }
+}
+
+package com.islamicecommerce.controller;
+
+import com.islamicecommerce.dto.ApiResponse;
+import com.islamicecommerce.dto.ProductDTO;
+import com.islamicecommerce.service.ProductService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.HashMap;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/home")
+@RequiredArgsConstructor
+public class HomeController {
+    
+    private final ProductService productService;
+    
+    @GetMapping
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getHomeData() {
+        Map<String, Object> homeData = new HashMap<>();
+        
+        homeData.put("featuredProducts", productService.getFeaturedProducts());
+        homeData.put("categories", productService.getAllCategories());
+        homeData.put("message", "Welcome to Islamic E-commerce API");
+        homeData.put("status", "active");
+        homeData.put("totalCategories", productService.getAllCategories().size());
+        
+        return ResponseEntity.ok(ApiResponse.success(homeData));
+    }
+    
+    @GetMapping("/health")
+    public ResponseEntity<ApiResponse<String>> healthCheck() {
+        return ResponseEntity.ok(ApiResponse.success("Islamic E-commerce API is running!"));
+    }
+}
+
+package com.islamicecommerce.config;
+
+import org.modelmapper.ModelMapper;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+public class AppConfig {
+    
+    @Bean
+    public ModelMapper modelMapper() {
+        return new ModelMapper();
+    }
+}
+
+package com.islamicecommerce.exception;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
+
+@ResponseStatus(HttpStatus.NOT_FOUND)
+public class ResourceNotFoundException extends RuntimeException {
+    
+    public ResourceNotFoundException(String message) {
+        super(message);
+    }
+}
+
+package com.islamicecommerce.exception;
+
+import com.islamicecommerce.dto.ApiResponse;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.util.HashMap;
+import java.util.Map;
+
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+    
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ApiResponse<Object>> handleResourceNotFoundException(
+            ResourceNotFoundException ex) {
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
+    
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ApiResponse<Map<String, String>>> handleValidationExceptions(
+            MethodArgumentNotValidException ex) {
+        Map<String, String> errors = new HashMap<>();
+        ex.getBindingResult().getAllErrors().forEach(error -> {
+            String fieldName = ((FieldError) error).getField();
+            String errorMessage = error.getDefaultMessage();
+            errors.put(fieldName, errorMessage);
+        });
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error("Validation failed", errors));
+    }
+    
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ApiResponse<Object>> handleGlobalException(Exception ex) {
+        return ResponseEntity
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(ApiResponse.error("Internal server error: " + ex.getMessage()));
+    }
+}
+
+# Server Configuration
+server.port=${PORT:8080}
+
+# Database Configuration (H2 Database)
+spring.datasource.url=jdbc:h2:mem:islamicecommerce
+spring.datasource.driverClassName=org.h2.Driver
+spring.datasource.username=sa
+spring.datasource.password=password
+
+# H2 Console
+spring.h2.console.enabled=true
+spring.h2.console.path=/h2-console
+
+# JPA Configuration
+spring.jpa.database-platform=org.hibernate.dialect.H2Dialect
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.format_sql=true
+
+# Logging
+logging.level.org.springframework.web=INFO
+logging.level.com.islamicecommerce=DEBUG
+
+# File Upload
+spring.servlet.multipart.max-file-size=10MB
+spring.servlet.multipart.max-request-size=10MB
+
+# 🕌 Islamic E-commerce Platform
+
+A complete Spring Boot e-commerce API for Islamic products.
+
+## 🌟 Features
+- RESTful API for Islamic products
+- Product categories: Books, Hijabs, Abayas, Perfumes, etc.
+- H2 Database (in-memory)
+- Swagger API Documentation
+- Ready for deployment on Render/Heroku
+
+## 🚀 Quick Start
+
+### Access the API:
+- Base URL: `https://your-app.onrender.com`
+- Health Check: `GET /api/home/health`
+- All Products: `GET /api/products`
+- Categories: `GET /api/products/categories`
+
+### API Documentation:
+- Swagger UI: `/swagger-ui/`
+- H2 Database Console: `/h2-console`
+
+## 📦 Product Categories
+1. Islamic Books
+2. Hijab
+3. Abaya
+4. Islamic Caps
+5. Islamic Gifts
+6. Halal Perfumes
+7. Men's Dress
+8. Women's Dress
+9. Home Decor
+10. Kids Books
+
+## 🔧 Deployment
+
+Deploy to Render.com in 5 minutes:
+1. Push this code to GitHub
+2. Connect to Render.com
+3. Automatic deployment
+4. Get your public URL
+
+## 📞 Support
+For issues or questions, check the GitHub repository.
+
+web: java -Dserver.port=$PORT -jar target/islamic-ecommerce-1.0.0.jar
+
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+
+# IDE
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Temp
+tmp/
+temp/
+
+
